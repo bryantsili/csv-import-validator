@@ -77,7 +77,7 @@ select { appearance: none; width: 100%; min-width: 0; min-height: 42px; border: 
 .notice.mismatch { background: #fff2d9; color: #744500; }
 .notice.verify { background: #f0ebff; color: #4e358e; }
 .notice.error { margin-top: 12px; background: #fff0ef; color: #923529; }
-.table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 9px; }
+.table-wrap { max-width: 100%; overflow: auto; border: 1px solid var(--line); border-radius: 9px; }
 table { border-collapse: collapse; width: 100%; font-size: .875rem; }
 th, td { padding: 8px 12px; text-align: left; white-space: pre-wrap; min-width: 98px; max-width: 260px; overflow-wrap: anywhere; }
 th { background: #f2eff9; }
@@ -102,6 +102,7 @@ td { border-top: 1px solid var(--line); }
   .mapping-label { padding-top: 0; }
 }
 .screen, .groups { display: grid; gap: 16px; min-width: 0; }
+#upload-step { grid-template-columns: minmax(0, 1fr); }
 .intro { padding-bottom: 5px; }
 .intro p { color: var(--muted); margin-top: 10px; max-width: 64ch; }
 #mapping .intro p { max-width: none; }
