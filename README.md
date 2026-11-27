@@ -22,3 +22,12 @@ The validator helps identify those issues before submission.
 I defined the requirements, validation rules, and workflow, then used Codex to implement and test the app. I also created QA test files and made changes based on feedback from two usability sessions.
 
 The app runs locally in the browser. Submission is simulated; no actual matching or enrichment takes place.
+
+## Potential improvements
+
+A few areas I'd like to explore in future iterations:
+
+- **Multiple identifiers per record:** Support personal and work emails, multiple phone numbers, and different mailing addresses.
+- **Reusable validation:** Separate the validation rules from the CSV upload interface so other data ingestion workflows could use them.
+- **Import history and corrections:** Track submitted files and allow users to correct excluded records without starting over.
+- **Suggested column mappings:** Identify likely matches between CSV columns and supported identifiers, while letting users confirm the selections.
