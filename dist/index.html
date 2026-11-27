@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="only light">
+  <meta name="description" content="Check your CSV column mappings before matching and enrichment.">
+  <title>CSV Import Validator</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./vendor/libphonenumber-max.js" defer></script>
+  <script src="./vendor/xlsx.full.min.js" defer></script>
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="top"><div class="shell top-inner"><div class="brand"><span class="brand-icon" data-icon="file"></span> CSV Import Validator</div><span class="demo"><span data-icon="flask"></span> Demo mode</span></div></header>
+  <main class="shell">
+    <ol class="steps" aria-label="Import progress">
+      <li aria-current="step"><span>1</span> Upload &amp; Preview</li>
+      <li><span>2</span> Match Columns</li>
+      <li><span>3</span> Review Records</li>
+      <li><span>4</span> Confirmation</li>
+    </ol>
+
+    <section id="upload-step" class="screen" aria-labelledby="upload-title">
+      <section class="upload-scenario" aria-labelledby="scenario-title">
+        <h2 id="scenario-title"><span class="goal-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg></span> Your goal</h2>
+        <p>You work at a nonprofit and want to enrich your donor records with additional information, such as estimated net worth or homeownership, to help your fundraising team better target its outreach.</p>
+        <p>Your task is to upload a donor CSV, match its columns, and check which records are ready for enrichment.</p>
+      </section>
+      <div class="intro"><h1 id="upload-title" tabindex="-1">Upload your CSV file</h1><p>Use a file with column names in the first row. This validator supports US records only.</p></div>
+      <input id="file-input" type="file" accept=".csv,text/csv" hidden>
+      <div class="card upload-card">
+        <p class="revision-note muted" id="revision-note" hidden>Upload a new CSV to replace all records in your current file. Previously eligible records won't be carried over unless they're included in the new file.</p>
+        <div class="dropzone" id="dropzone">
+          <span class="drop-icon" data-icon="upload"></span>
+          <strong>Drag and drop your CSV here</strong>
+          <span class="muted">or select a file from your device</span>
+          <button class="primary" id="choose" type="button">Choose CSV file</button>
+        </div>
+        <div class="file-summary" id="file-summary" hidden></div>
+        <p class="error notice" id="upload-error" role="alert" hidden></p>
+        <div class="upload-foot" id="upload-foot"><button class="text-button" id="example" type="button">Try an example CSV</button></div>
+      </div>
+      <section class="card" id="preview" aria-labelledby="preview-title" hidden>
+        <div class="card-heading"><h2 id="preview-title" tabindex="-1">Preview of your file</h2><p id="preview-caption"></p></div>
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="preview-title"><table id="sample-table"></table></div>
+        <div id="upload-check" class="upload-check" role="status"><strong id="upload-check-title"></strong><p id="upload-check-coverage"></p></div>
+      </section>
+      <section class="matching-guidance" aria-labelledby="matching-guidance-title">
+        <h2 id="matching-guidance-title">Your file needs at least one matching group:</h2>
+        <ul>
+          <li>Email</li>
+          <li>Mailing address + ZIP code</li>
+          <li>Phone + first and last name</li>
+        </ul>
+        <p>You can include more than one matching group. You'll match your columns in the next step.</p>
+      </section>
+      <div class="actions next-actions" id="next-actions" hidden><button class="primary" id="next" type="button">Next: match columns</button></div>
+    </section>
+
+    <form id="mapping" class="screen" hidden aria-labelledby="mapping-title">
+      <div class="intro"><h1 id="mapping-title" tabindex="-1">Match your columns</h1><p>Match at least one group to check which records can proceed. You can also map any other identifiers in your file.</p></div>
+      <div id="mapping-fields" class="groups"></div>
+      <div class="actions submit-bar">
+        <button class="secondary" id="back" type="button">Back to preview</button>
+        <div class="submit-status" aria-live="polite"><strong id="eligibility"></strong><p id="submit-reason"></p></div>
+        <button class="primary" id="review-mappings" type="submit" disabled>Review records</button>
+      </div>
+    </form>
+
+    <section class="screen" id="review-step" hidden aria-labelledby="review-title">
+      <div class="intro"><h1 id="review-title" tabindex="-1">Review records</h1><p>See which records can proceed and review any issues before submitting.</p></div>
+      <section class="card review-card" aria-labelledby="checked-title">
+        <h2 id="checked-title"></h2>
+        <div class="review-counts">
+          <div class="review-count eligible-count">
+            <strong><span id="eligible-count"></span> <span class="review-percentage" id="eligible-percent"></span></strong>
+            <div class="info-heading">
+              <h3>Eligible for matching</h3>
+              <button class="info-button" type="button" aria-label="Why these records are eligible" aria-describedby="eligible-tooltip" aria-expanded="false" data-tooltip="eligible-tooltip"><span aria-hidden="true">i</span></button>
+              <div class="info-tooltip" id="eligible-tooltip" role="tooltip" hidden><strong>Why these records are eligible</strong><p>These records have at least one complete, correctly formatted combination of matching identifiers. They can proceed, but a match isn't guaranteed if the person's information isn't found in our matching data.</p></div>
+            </div>
+            <p>Can proceed</p>
+          </div>
+          <div class="review-count">
+            <strong><span id="rejected-count"></span> <span class="review-percentage" id="rejected-percent"></span></strong>
+            <div class="info-heading">
+              <h3>Not eligible for matching</h3>
+              <button class="info-button" type="button" aria-label="Why these records aren't eligible" aria-describedby="ineligible-tooltip" aria-expanded="false" data-tooltip="ineligible-tooltip"><span aria-hidden="true">i</span></button>
+              <div class="info-tooltip" id="ineligible-tooltip" role="tooltip" hidden><strong>Why these records aren't eligible</strong><p>These records don't have any complete combination of matching identifiers with usable values. They can't proceed as-is. The validation report shows what's missing or invalid.</p></div>
+            </div>
+            <p>Will be excluded</p>
+          </div>
+        </div>
+        <section class="review-section" id="issue-section" aria-labelledby="issue-title" hidden>
+          <div class="card-heading"><h3 id="issue-title"></h3><p id="issue-overlap" hidden>Some records have multiple issues, so these counts may overlap.</p></div>
+          <table class="issue-table">
+            <thead><tr><th scope="col">Issue</th><th scope="col">Records affected</th></tr></thead>
+            <tbody id="issue-rows"></tbody>
+          </table>
+        </section>
+        <section class="review-section" id="report-section" aria-labelledby="report-title" hidden>
+          <div class="report-row">
+            <div>
+              <div class="info-heading">
+                <h3 id="report-title">Validation report</h3>
+                <button class="info-button" type="button" aria-label="What's included in the validation report?" aria-describedby="report-tooltip" aria-expanded="false" data-tooltip="report-tooltip"><span aria-hidden="true">i</span></button>
+                <div class="info-tooltip" id="report-tooltip" role="tooltip" hidden><strong>What's included?</strong><p>The Excel report includes records that need correction and eligible records with issues in other matching identifiers. It does not contain your entire original CSV.</p><p>When possible, make corrections in your CRM or original data source.</p></div>
+              </div>
+              <p class="muted">See affected records and suggested corrections.</p>
+            </div>
+            <button class="secondary" id="download-report" type="button">Download report</button>
+          </div>
+          <p class="review-note" id="optional-note" hidden></p>
+          <p class="error notice" id="report-error" role="alert" hidden></p>
+        </section>
+        <p class="review-section review-clear" id="review-clear" hidden>No validation issues found.</p>
+        <div class="review-section">
+          <div class="actions submit-bar">
+            <button class="secondary" id="back-to-mapping" type="button">Back to mapping</button>
+            <a class="text-button" id="revised-upload" href="#upload-title" hidden>Replace entire CSV</a>
+            <button class="primary" id="submit" type="button" disabled>Submit eligible records</button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section class="screen" id="completion" hidden tabindex="-1" aria-label="Submission confirmation"></section>
+
+    <footer class="privacy"><span data-icon="shield"></span><p>Your file stays on this device. This demo does not send or save your records.</p></footer>
+  </main>
+</body>
+</html>
